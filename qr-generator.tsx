@@ -66,6 +66,8 @@ export default function QRGenerator() {
   const [qrCodeUrl, setQrCodeUrl] = useState("")
   const [errorLevel, setErrorLevel] = useState<"L" | "M" | "Q" | "H">("M")
   const [size, setSize] = useState(256)
+  const [darkColor, setDarkColor] = useState("#0f172a")
+  const [lightColor, setLightColor] = useState("#ffffff")
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   const generateQRString = () => {
@@ -133,8 +135,8 @@ END:VCARD`
           width: size,
           margin: 2,
           color: {
-            dark: "#0f172a", // slate-900
-            light: "#ffffff",
+            dark: darkColor,
+            light: lightColor,
           },
         })
 
@@ -155,9 +157,37 @@ END:VCARD`
     }
   }
 
+  const downloadSVG = async () => {
+    const qrString = generateQRString()
+    if (!qrString.trim()) return
+
+    try {
+      const svgString = await QRCode.toString(qrString, {
+        type: "svg",
+        errorCorrectionLevel: errorLevel,
+        width: size,
+        margin: 2,
+        color: {
+          dark: darkColor,
+          light: lightColor,
+        },
+      })
+
+      const blob = new Blob([svgString], { type: "image/svg+xml" })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.download = `qr-code-${activeTab}.svg`
+      link.href = url
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      console.error("Error generating SVG QR code:", error)
+    }
+  }
+
   useEffect(() => {
     generateQRCode()
-  }, [qrData, activeTab, errorLevel, size])
+  }, [qrData, activeTab, errorLevel, size, darkColor, lightColor])
 
   const updateQRData = (field: string, value: any) => {
     setQRData((prev) => ({
@@ -554,6 +584,46 @@ END:VCARD`
                       </SelectContent>
                     </Select>
                   </div>
+                  <div>
+                    <Label className="text-slate-200 font-medium" htmlFor="dark-color">
+                      Foreground Color
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="dark-color"
+                        type="color"
+                        value={darkColor}
+                        onChange={(e) => setDarkColor(e.target.value)}
+                        className="h-10 w-12 cursor-pointer rounded-md border border-slate-600/50 bg-slate-900/50 p-1"
+                        aria-label="Foreground color"
+                      />
+                      <Input
+                        className="bg-slate-900/50 border-slate-600/50 text-white placeholder:text-slate-400 focus:border-cyan-400 focus:ring-cyan-400/20 uppercase"
+                        value={darkColor}
+                        onChange={(e) => setDarkColor(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-slate-200 font-medium" htmlFor="light-color">
+                      Background Color
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="light-color"
+                        type="color"
+                        value={lightColor}
+                        onChange={(e) => setLightColor(e.target.value)}
+                        className="h-10 w-12 cursor-pointer rounded-md border border-slate-600/50 bg-slate-900/50 p-1"
+                        aria-label="Background color"
+                      />
+                      <Input
+                        className="bg-slate-900/50 border-slate-600/50 text-white placeholder:text-slate-400 focus:border-cyan-400 focus:ring-cyan-400/20 uppercase"
+                        value={lightColor}
+                        onChange={(e) => setLightColor(e.target.value)}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -574,13 +644,22 @@ END:VCARD`
                 </div>
 
                 {qrCodeUrl && (
-                  <Button
-                    onClick={downloadQRCode}
-                    className="w-full bg-gradient-to-r from-cyan-500 to-purple-500 hover:from-cyan-600 hover:to-purple-600 text-white font-semibold py-3 shadow-lg hover:shadow-xl transition-all duration-200"
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-                    Download QR Code
-                  </Button>
+                  <div className="grid w-full grid-cols-2 gap-3">
+                    <Button
+                      onClick={downloadQRCode}
+                      className="bg-gradient-to-r from-cyan-500 to-purple-500 hover:from-cyan-600 hover:to-purple-600 text-white font-semibold py-3 shadow-lg hover:shadow-xl transition-all duration-200"
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      PNG
+                    </Button>
+                    <Button
+                      onClick={downloadSVG}
+                      className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-3 shadow-lg hover:shadow-xl transition-all duration-200"
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      SVG
+                    </Button>
+                  </div>
                 )}
 
                 <div className="w-full">
