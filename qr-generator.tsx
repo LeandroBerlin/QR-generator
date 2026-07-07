@@ -68,7 +68,10 @@ export default function QRGenerator() {
   const [size, setSize] = useState(256)
   const [darkColor, setDarkColor] = useState("#0f172a")
   const [lightColor, setLightColor] = useState("#ffffff")
+  const [transparentBg, setTransparentBg] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  const effectiveLightColor = transparentBg ? "#00000000" : lightColor
 
   const generateQRString = () => {
     switch (activeTab) {
@@ -136,7 +139,7 @@ END:VCARD`
           margin: 2,
           color: {
             dark: darkColor,
-            light: lightColor,
+            light: effectiveLightColor,
           },
         })
 
@@ -169,7 +172,7 @@ END:VCARD`
         margin: 2,
         color: {
           dark: darkColor,
-          light: lightColor,
+          light: effectiveLightColor,
         },
       })
 
@@ -187,7 +190,7 @@ END:VCARD`
 
   useEffect(() => {
     generateQRCode()
-  }, [qrData, activeTab, errorLevel, size, darkColor, lightColor])
+  }, [qrData, activeTab, errorLevel, size, darkColor, lightColor, transparentBg])
 
   const updateQRData = (field: string, value: any) => {
     setQRData((prev) => ({
@@ -605,22 +608,35 @@ END:VCARD`
                     </div>
                   </div>
                   <div>
-                    <Label className="text-slate-200 font-medium" htmlFor="light-color">
-                      Background Color
-                    </Label>
+                    <div className="flex items-center justify-between">
+                      <Label className="text-slate-200 font-medium" htmlFor="light-color">
+                        Background Color
+                      </Label>
+                      <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={transparentBg}
+                          onChange={(e) => setTransparentBg(e.target.checked)}
+                          className="h-4 w-4 cursor-pointer accent-cyan-500"
+                        />
+                        Transparent
+                      </label>
+                    </div>
                     <div className="flex items-center gap-2">
                       <input
                         id="light-color"
                         type="color"
                         value={lightColor}
                         onChange={(e) => setLightColor(e.target.value)}
-                        className="h-10 w-12 cursor-pointer rounded-md border border-slate-600/50 bg-slate-900/50 p-1"
+                        disabled={transparentBg}
+                        className="h-10 w-12 cursor-pointer rounded-md border border-slate-600/50 bg-slate-900/50 p-1 disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label="Background color"
                       />
                       <Input
-                        className="bg-slate-900/50 border-slate-600/50 text-white placeholder:text-slate-400 focus:border-cyan-400 focus:ring-cyan-400/20 uppercase"
-                        value={lightColor}
+                        className="bg-slate-900/50 border-slate-600/50 text-white placeholder:text-slate-400 focus:border-cyan-400 focus:ring-cyan-400/20 uppercase disabled:opacity-40"
+                        value={transparentBg ? "Transparent" : lightColor}
                         onChange={(e) => setLightColor(e.target.value)}
+                        disabled={transparentBg}
                       />
                     </div>
                   </div>
